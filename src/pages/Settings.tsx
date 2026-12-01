@@ -1,0 +1,95 @@
+import { useState } from 'react'
+import { useStore } from '../lib/store'
+import { clearConfig, isConfigFromBuild, sb } from '../lib/supabase'
+import { PageHeader } from '../components/ui'
+
+export default function Settings() {
+  const { household, session, products, lots, locations, shopping, reloadHousehold } = useStore()
+  const [copied, setCopied] = useState(false)
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), household, locations, products, lots, shopping }, null, 2)], {
+      type: 'application/json',
+    })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `mi-alacena-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <div className="page">
+      <PageHeader title="Ajustes" back />
+
+      <section className="card form">
+        <h2>Hogar</h2>
+        <label>
+          Nombre
+          <input
+            defaultValue={household?.name}
+            onBlur={async (e) => {
+              const v = e.target.value.trim()
+              if (household && v && v !== household.name) {
+                await sb().from('households').update({ name: v }).eq('id', household.id)
+                reloadHousehold()
+              }
+            }}
+          />
+        </label>
+        <div>
+          <p className="muted small">Código para que tu pareja se una:</p>
+          <div className="row">
+            <span className="join-code">{household?.join_code}</span>
+            <button
+              className="btn"
+              onClick={async () => {
+                const text = `Sumate a nuestra alacena: ${location.origin}${location.pathname}\nCódigo: ${household?.join_code}`
+                if (navigator.share) {
+                  navigator.share({ text }).catch(() => {})
+                } else {
+                  await navigator.clipboard?.writeText(text)
+                  setCopied(true)
+                }
+              }}
+            >
+              {copied ? '¡Copiado!' : 'Compartir'}
+            </button>
+          </div>
+          <p className="muted small">Tu pareja crea su cuenta, elige “Unirme al hogar de mi pareja” y pone este código.</p>
+        </div>
+      </section>
+
+      <section className="card form">
+        <h2>Datos</h2>
+        <p className="muted small">
+          {products.length} productos · {locations.length} lugares
+        </p>
+        <button className="btn" onClick={exportJSON}>
+          Descargar copia de seguridad (JSON)
+        </button>
+      </section>
+
+      <section className="card form">
+        <h2>Cuenta</h2>
+        <p className="muted small">{session?.user.email}</p>
+        <button className="btn" onClick={() => sb().auth.signOut()}>
+          Cerrar sesión
+        </button>
+        {!isConfigFromBuild() && (
+          <button
+            className="link"
+            onClick={() => {
+              if (confirm('¿Desconectar este dispositivo del proyecto de Supabase?')) {
+                clearConfig()
+                sb().auth.signOut().finally(() => location.reload())
+              }
+            }}
+          >
+            Cambiar proyecto de Supabase
+          </button>
+        )}
+      </section>
+    </div>
+  )
+}
