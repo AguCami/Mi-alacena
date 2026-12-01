@@ -37,6 +37,8 @@ export default function ProductForm() {
   const [sugg, setSugg] = useState<FrontSuggestions | null>(null)
   const [target, setTarget] = useState<'name' | 'brand'>('name')
   const [byAi, setByAi] = useState(false)
+  // campos que escribió la persona: la foto nunca los pisa
+  const [edited, setEdited] = useState<Set<string>>(() => new Set())
   const notFound = params.get('notfound') === '1'
 
   useEffect(() => () => {
@@ -45,7 +47,13 @@ export default function ProductForm() {
 
   if (id && !existing) return <div className="page"><PageHeader title="Producto" back /><p className="muted">Cargando…</p></div>
 
-  const upd = <K extends keyof NewProduct>(k: K, v: NewProduct[K]) => setForm((f) => ({ ...f, [k]: v }))
+  const upd = <K extends keyof NewProduct>(k: K, v: NewProduct[K]) => {
+    setForm((f) => ({ ...f, [k]: v }))
+    setEdited((e) => (e.has(k) ? e : new Set(e).add(k)))
+  }
+  /** En un producto nuevo, lo que lee la foto reemplaza lo que vino de la base (que suele estar en inglés o incompleto). */
+  const replaceable = (k: string, current: string | null | undefined) => !current?.trim() || (!existing && !edited.has(k))
+  const incomplete = !existing && !photo && (notFound || !form.brand?.trim() || !form.category?.trim())
 
   async function onFrontPhoto(file: File) {
     setPhoto(file)
@@ -56,11 +64,12 @@ export default function ProductForm() {
     // 1) IA (Gemini): entiende el paquete completo
     const ai = await aiRead('front', file)
     if (ai && (ai.name || ai.brand)) {
+      const aiName = [ai.name ?? ai.brand, ai.quantity].filter(Boolean).join(' ')
       setForm((f) => ({
         ...f,
-        name: f.name.trim() ? f.name : [ai.name ?? ai.brand, ai.quantity].filter(Boolean).join(' '),
-        brand: f.brand?.trim() ? f.brand : ai.brand,
-        category: f.category?.trim() ? f.category : ai.category,
+        name: aiName && replaceable('name', f.name) ? aiName : f.name,
+        brand: ai.brand && replaceable('brand', f.brand) ? ai.brand : f.brand,
+        category: ai.category && replaceable('category', f.category) ? ai.category : f.category,
       }))
       if (ai.expires_on) setExpires((e) => e || ai.expires_on!)
       setByAi(true)
@@ -126,14 +135,21 @@ export default function ProductForm() {
     <div className="page">
       <PageHeader title={existing ? 'Editar producto' : 'Nuevo producto'} back />
       <form className="form" onSubmit={submit}>
-        {notFound && !photo && (
+        {incomplete && (
           <p className="note">
-            No encontramos el código <b>{form.barcode}</b> en la base de productos. Sacale una foto al frente y completamos los datos.
+            {notFound ? (
+              <>
+                No encontramos el código <b>{form.barcode}</b> en la base de productos.{' '}
+              </>
+            ) : (
+              'Faltan datos (marca o categoría) o vinieron en otro idioma. '
+            )}
+            📷 Sacale una foto al frente del paquete y lo completamos.
           </p>
         )}
         <div className="front-photo">
           {(preview || form.image_url) && <img className="hero-img" src={preview ?? form.image_url!} alt="" />}
-          <PhotoButton className={`btn ${notFound && !photo ? 'btn-primary' : ''}`} onPhoto={onFrontPhoto} disabled={reading}>
+          <PhotoButton className={`btn ${incomplete ? 'btn-primary' : ''}`} onPhoto={onFrontPhoto} disabled={reading}>
             📷 {reading ? 'Leyendo la foto…' : preview || form.image_url ? 'Cambiar foto del frente' : 'Foto del frente (completa los datos)'}
           </PhotoButton>
           {reading && <p className="muted small">Leyendo el paquete…</p>}
