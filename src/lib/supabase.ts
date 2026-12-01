@@ -2,6 +2,11 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const LS_KEY = 'mi-alacena:supabase'
 
+// Proyecto de Supabase de la casa. La clave "publishable" es pública por diseño:
+// los datos los protegen las reglas RLS de supabase/schema.sql.
+const DEFAULT_URL = 'https://msdmggfojqsudrjhgrsu.supabase.co'
+const DEFAULT_KEY = 'sb_publishable_1hWk9V6jfuP87ejI37AlzQ_Brhnz_41'
+
 export interface SupabaseConfig {
   url: string
   key: string
@@ -9,8 +14,8 @@ export interface SupabaseConfig {
 
 /** Config: primero la del build (variables de entorno), si no la guardada en el dispositivo. */
 export function getConfig(): SupabaseConfig | null {
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+  const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_URL
+  const key = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_KEY
   if (url && key) return { url, key }
   try {
     const raw = localStorage.getItem(LS_KEY)
@@ -37,7 +42,7 @@ export function clearConfig() {
 }
 
 export function isConfigFromBuild() {
-  return Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
+  return Boolean(DEFAULT_URL && DEFAULT_KEY) || Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
 }
 
 let client: SupabaseClient | null = null
