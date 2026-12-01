@@ -7,6 +7,7 @@ export default function Settings() {
   const { household, session, products, lots, locations, shopping, reloadHousehold } = useStore()
   const [copied, setCopied] = useState(false)
   const [checking, setChecking] = useState(false)
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null)
 
   function exportJSON() {
     const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), household, locations, products, lots, shopping }, null, 2)], {
@@ -79,18 +80,26 @@ export default function Settings() {
           className="btn"
           onClick={async () => {
             setChecking(true)
+            setUpdateMsg(null)
+            let found = false
             try {
-              await (window as unknown as { checkForUpdate?: () => Promise<void> }).checkForUpdate?.()
+              found = (await (window as unknown as { checkForUpdate?: () => Promise<boolean> }).checkForUpdate?.()) ?? false
             } catch {
               /* sin conexión */
             }
-            // si había una versión nueva, la app se recarga sola; si no, recargamos igual
-            setTimeout(() => location.reload(), 1500)
+            if (found) {
+              setUpdateMsg('Versión nueva descargada. Recargando…')
+              setTimeout(() => location.reload(), 800)
+            } else {
+              setUpdateMsg('Ya tenés la última versión.')
+              setChecking(false)
+            }
           }}
           disabled={checking}
         >
-          {checking ? 'Buscando…' : 'Buscar actualización'}
+          {checking ? 'Buscando… (puede tardar unos segundos)' : 'Buscar actualización'}
         </button>
+        {updateMsg && <p className="small muted">{updateMsg}</p>}
       </section>
 
       <section className="card form">

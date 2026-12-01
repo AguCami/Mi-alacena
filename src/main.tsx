@@ -10,7 +10,24 @@ const updateSW = registerSW({
   onRegisteredSW(_url, reg) {
     if (!reg) return
     const check = () => reg.update().catch(() => {})
-    ;(window as unknown as { checkForUpdate?: () => Promise<void> }).checkForUpdate = () => reg.update().then(() => undefined)
+    // Busca una versión nueva y espera a que termine de bajarse (en 4G puede tardar).
+    // Devuelve true si había una versión nueva.
+    ;(window as unknown as { checkForUpdate?: () => Promise<boolean> }).checkForUpdate = async () => {
+      await reg.update().catch(() => {})
+      const worker = reg.installing ?? reg.waiting
+      if (!worker) return false
+      if (worker.state === 'activated') return true
+      await new Promise<void>((resolve) => {
+        const t = setTimeout(resolve, 60_000)
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'activated' || worker.state === 'redundant') {
+            clearTimeout(t)
+            resolve()
+          }
+        })
+      })
+      return true
+    }
     setInterval(check, 30 * 60 * 1000)
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
   },
