@@ -6,7 +6,7 @@ import { PageHeader } from '../components/ui'
 import { ExpiryFromPhoto, PhotoButton } from '../components/PhotoInputs'
 import { readLines, suggestFromFront, type FrontSuggestions } from '../lib/ocr'
 import { deleteProductPhoto, resizeImage, uploadProductPhoto } from '../lib/photo'
-import { aiRead } from '../lib/ai'
+import { aiRead, lastAiError } from '../lib/ai'
 
 export default function ProductForm() {
   const { id } = useParams()
@@ -154,6 +154,9 @@ export default function ProductForm() {
           </PhotoButton>
           {reading && <p className="muted small">Leyendo el paquete…</p>}
           {byAi && !reading && <p className="ok-text small">✨ Datos completados con IA. Revisalos antes de guardar.</p>}
+          {sugg && !reading && !byAi && lastAiError && (
+            <p className="small warn">La IA no respondió ({lastAiError}). Usé la lectura del celular.</p>
+          )}
           {sugg && !reading && (
             sugg.chips.length ? (
               <div className="ocr-box">
