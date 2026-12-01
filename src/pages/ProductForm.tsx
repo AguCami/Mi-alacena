@@ -115,8 +115,13 @@ export default function ProductForm() {
     }
     try {
       if (photo && household) {
-        clean.image_url = await uploadProductPhoto(household.id, photo)
-        if (existing?.image_url && existing.image_url !== clean.image_url) deleteProductPhoto(existing.image_url)
+        // Si la foto no se puede subir, guardamos el producto igual (sin la foto nueva)
+        try {
+          clean.image_url = await uploadProductPhoto(household.id, photo)
+          if (existing?.image_url && existing.image_url !== clean.image_url) deleteProductPhoto(existing.image_url)
+        } catch (e) {
+          alert(`El producto se guarda, pero la foto no: ${(e as Error).message}`)
+        }
       }
       if (existing) {
         await updateProduct(existing.id, clean)
