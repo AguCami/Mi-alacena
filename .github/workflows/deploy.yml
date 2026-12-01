@@ -2,7 +2,7 @@ name: Publicar en GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/tender-brahmagupta-hpkfag]
   workflow_dispatch:
 
 permissions:
