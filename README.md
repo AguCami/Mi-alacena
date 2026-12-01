@@ -30,7 +30,7 @@ Web app (PWA, pensada para el celular) para llevar el **stock** de la alacena, l
 ### 1b. (Opcional) IA gratis de Google para leer las fotos
 
 1. Creá una clave gratis en <https://aistudio.google.com/apikey> (**Create API key**).
-2. En Supabase: **Edge Functions → Deploy a new function → Via Editor**. Nombre: `leer-producto`. Pegá el contenido de [`supabase/functions/leer-producto/index.ts`](supabase/functions/leer-producto/index.ts) y tocá **Deploy**.
+2. En Supabase: **Edge Functions → Deploy a new function → Via Editor**. Nombre: `leer-producto` (si quedó con otro nombre, por ejemplo `clever-service`, agregalo en `FUNCTION_NAMES` de `src/lib/ai.ts`). Pegá el contenido de [`supabase/functions/leer-producto/index.ts`](supabase/functions/leer-producto/index.ts) y tocá **Deploy**.
 3. En **Edge Functions → Secrets**, agregá `GEMINI_API_KEY` con tu clave.
    - Opcional: `GEMINI_MODEL` para elegir otro modelo. Por defecto es `gemini-flash-latest` y, si se agota el cupo, prueba `gemini-flash-lite-latest`.
 

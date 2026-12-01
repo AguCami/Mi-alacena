@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js'
+import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
 import { sb } from './supabase'
 import { resizeImage } from './photo'
 
@@ -10,6 +10,11 @@ export interface AiProduct {
   expires_on: string | null
 }
 
+// Nombre (slug) de la función en Supabase. Se creó como "clever-service";
+// "leer-producto" queda como alternativa si algún día se recrea con ese nombre.
+const FUNCTION_NAMES = ['clever-service', 'leer-producto']
+let workingName: string | null = null
+
 // Si la función no está instalada, no la volvemos a intentar en esta sesión.
 let unavailable = false
 /** Motivo del último fallo de la IA (para mostrarlo en pantalla). */
@@ -17,7 +22,7 @@ export let lastAiError: string | null = null
 
 const STATUS_HINT: Record<number, string> = {
   401: 'sin permiso (desactivá "Verify JWT" en la función)',
-  404: 'no existe la función "leer-producto" en Supabase',
+  404: 'no se encontró la función en Supabase',
   500: 'falta el secret GEMINI_API_KEY en Supabase',
 }
 
@@ -41,9 +46,21 @@ export async function aiRead(mode: 'front' | 'date', photo: Blob): Promise<AiPro
   lastAiError = null
   try {
     const small = await resizeImage(photo, mode === 'date' ? 1600 : 1024, 0.85)
-    const { data, error } = await sb().functions.invoke('leer-producto', {
-      body: { mode, image: await toBase64(small), mime: 'image/jpeg' },
-    })
+    const body = { mode, image: await toBase64(small), mime: 'image/jpeg' }
+    let data: unknown = null
+    let error: Error | null = null
+    // Probamos los nombres posibles; un 404 de Supabase llega sin CORS y se ve como "fallo de red"
+    for (const name of workingName ? [workingName] : FUNCTION_NAMES) {
+      const res = await sb().functions.invoke(name, { body })
+      data = res.data
+      error = res.error
+      const notFound =
+        error instanceof FunctionsFetchError || (error instanceof FunctionsHttpError && error.context.status === 404)
+      if (!notFound) {
+        workingName = name
+        break
+      }
+    }
     if (error) {
       const status = error instanceof FunctionsHttpError ? error.context.status : 0
       let detail = ''
