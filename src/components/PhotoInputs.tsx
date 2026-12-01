@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { parseExpiry, readLines, warmUpOcr } from '../lib/ocr'
 import { resizeImage } from '../lib/photo'
 import { formatDate } from '../lib/dates'
+import { aiRead } from '../lib/ai'
 
 /** Botón que abre la cámara (o la galería) y devuelve la foto. */
 export function PhotoButton({
@@ -45,6 +46,13 @@ export function ExpiryFromPhoto({ onDate }: { onDate: (date: string) => void }) 
   async function handle(file: File) {
     setState('busy')
     try {
+      const ai = await aiRead('date', file)
+      if (ai?.expires_on) {
+        onDate(ai.expires_on)
+        setFound(ai.expires_on)
+        setState('ok')
+        return
+      }
       const img = await resizeImage(file, 1600, 0.9)
       const lines = await readLines(img)
       const date = parseExpiry(lines.map((l) => l.text).join('\n'))

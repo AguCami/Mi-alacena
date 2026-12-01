@@ -6,6 +6,7 @@ import { PageHeader } from '../components/ui'
 import { ExpiryFromPhoto, PhotoButton } from '../components/PhotoInputs'
 import { readLines, suggestFromFront, type FrontSuggestions } from '../lib/ocr'
 import { deleteProductPhoto, resizeImage, uploadProductPhoto } from '../lib/photo'
+import { aiRead } from '../lib/ai'
 
 export default function ProductForm() {
   const { id } = useParams()
@@ -35,6 +36,7 @@ export default function ProductForm() {
   const [reading, setReading] = useState(false)
   const [sugg, setSugg] = useState<FrontSuggestions | null>(null)
   const [target, setTarget] = useState<'name' | 'brand'>('name')
+  const [byAi, setByAi] = useState(false)
   const notFound = params.get('notfound') === '1'
 
   useEffect(() => () => {
@@ -50,6 +52,22 @@ export default function ProductForm() {
     setPreview(URL.createObjectURL(file))
     setReading(true)
     setSugg(null)
+    setByAi(false)
+    // 1) IA (Gemini): entiende el paquete completo
+    const ai = await aiRead('front', file)
+    if (ai && (ai.name || ai.brand)) {
+      setForm((f) => ({
+        ...f,
+        name: f.name.trim() ? f.name : [ai.name ?? ai.brand, ai.quantity].filter(Boolean).join(' '),
+        brand: f.brand?.trim() ? f.brand : ai.brand,
+        category: f.category?.trim() ? f.category : ai.category,
+      }))
+      if (ai.expires_on) setExpires((e) => e || ai.expires_on!)
+      setByAi(true)
+      setReading(false)
+      return
+    }
+    // 2) Respaldo: lectura de texto en el celular
     try {
       const lines = await readLines(await resizeImage(file, 1600, 0.9))
       const s = suggestFromFront(lines)
@@ -118,7 +136,8 @@ export default function ProductForm() {
           <PhotoButton className={`btn ${notFound && !photo ? 'btn-primary' : ''}`} onPhoto={onFrontPhoto} disabled={reading}>
             📷 {reading ? 'Leyendo la foto…' : preview || form.image_url ? 'Cambiar foto del frente' : 'Foto del frente (completa los datos)'}
           </PhotoButton>
-          {reading && <p className="muted small">Leyendo el texto del paquete… la primera vez tarda un poco más.</p>}
+          {reading && <p className="muted small">Leyendo el paquete…</p>}
+          {byAi && !reading && <p className="ok-text small">✨ Datos completados con IA. Revisalos antes de guardar.</p>}
           {sugg && !reading && (
             sugg.chips.length ? (
               <div className="ocr-box">

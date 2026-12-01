@@ -11,7 +11,7 @@ Web app (PWA, pensada para el celular) para llevar el **stock** de la alacena, l
 - **Escáner de código de barras** con la cámara. Si el producto ya está cargado, vas directo a sumar stock. Si es nuevo, el nombre, la marca y la foto se completan solos desde [Open Food Facts](https://world.openfoodfacts.org).
 - **Foto del frente**: si el código no está en la base (o no tiene código), sacás una foto del paquete y la app lee el texto y propone nombre, marca, tamaño y categoría. Lo que detectó aparece como botones para corregir con un toque. La foto queda como imagen del producto.
 - **Fecha de vencimiento desde una foto**: 📷 junto al campo "Vence" lee la fecha impresa (`VTO 15/08/27`, `31 DIC 2027`, `08/2028`…).
-  - La lectura de texto corre en el propio celular (Tesseract): es gratis y no hace falta ninguna clave.
+  - Si configurás la **IA de Google (Gemini, nivel gratuito)**, la foto la interpreta la IA, que entiende el paquete completo. Si no está configurada, o falla, se usa la lectura de texto en el propio celular (Tesseract), que también es gratis.
 - **Lista de compras**: los productos con *stock mínimo* aparecen solos cuando se están acabando. Al tildarlos, cargás cuánto compraste y la fecha, y se suma al stock.
 - **Hogar compartido**: una persona lo crea y la otra se une con un código de 6 caracteres.
 - Búsqueda por nombre, marca o lugar ("¿dónde está el arroz?"), filtros, copia de seguridad en JSON y modo oscuro.
@@ -26,6 +26,13 @@ Web app (PWA, pensada para el celular) para llevar el **stock** de la alacena, l
 3. En **Authentication → Sign In / Providers → Email**, desactivá **Confirm email**. Así pueden entrar directo sin confirmar el mail.
    - Si preferís dejarlo activado, en **Authentication → URL Configuration** poné como *Site URL* la dirección de la app (ver el paso 2).
 4. En **Project Settings → API** copiá el **Project URL** y la clave **anon / publishable**. Esa clave es pública por diseño: los datos están protegidos por las reglas de seguridad (RLS) del esquema.
+
+### 1b. (Opcional) IA gratis de Google para leer las fotos
+
+1. Creá una clave gratis en <https://aistudio.google.com/apikey> (**Create API key**).
+2. En Supabase: **Edge Functions → Deploy a new function → Via Editor**. Nombre: `leer-producto`. Pegá el contenido de [`supabase/functions/leer-producto/index.ts`](supabase/functions/leer-producto/index.ts) y tocá **Deploy**.
+3. En **Edge Functions → Secrets**, agregá `GEMINI_API_KEY` con tu clave.
+   - Opcional: `GEMINI_MODEL` para elegir otro modelo. Por defecto es `gemini-flash-latest` y, si se agota el cupo, prueba `gemini-flash-lite-latest`.
 
 ### 2. Publicar la app
 
