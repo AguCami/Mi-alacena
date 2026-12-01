@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { locationPath, stockOf, useStore } from '../lib/store'
 import { formatDate, formatQty, relativeLabel, statusFor } from '../lib/dates'
 import { Icon, PageHeader, StatusDot } from '../components/ui'
+import { ExpiryFromPhoto } from '../components/PhotoInputs'
 import type { Lot } from '../lib/types'
 
 export default function ProductDetail() {
@@ -104,6 +105,7 @@ export default function ProductDetail() {
                 <input type="date" value={exp} onChange={(e) => setExp(e.target.value)} />
               </label>
             </div>
+            <ExpiryFromPhoto onDate={setExp} />
             <div className="row">
               <button type="button" className="btn grow" onClick={() => setAdding(false)}>
                 Cancelar

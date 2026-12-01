@@ -789,3 +789,43 @@ li.card .form {
   z-index: 20;
   max-width: calc(100% - 32px);
 }
+
+/* ---------- fotos / OCR ---------- */
+.front-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+.ocr-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.ocr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.seg-sm button {
+  padding: 5px 12px;
+  font-size: 0.85rem;
+}
+.chips.wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.photo-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 8px;
+}
+.ok-text {
+  color: var(--green);
+  font-weight: 600;
+}

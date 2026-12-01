@@ -25,6 +25,8 @@ export default function Scan() {
       p.set('name', info.quantityLabel ? `${info.name} ${info.quantityLabel}` : info.name)
       if (info.brand) p.set('brand', info.brand)
       if (info.image_url) p.set('image', info.image_url)
+    } else {
+      p.set('notfound', '1')
     }
     nav(`/producto/nuevo?${p}`, { replace: true })
   }

@@ -9,6 +9,9 @@ Web app (PWA, pensada para el celular) para llevar el **stock** de la alacena, l
 - **Inicio** con "Usar primero": lo vencido y lo que vence esta semana, más lo de los próximos 30 días.
 - **Lugares en niveles** (`Alacena › Estante 2`, `Heladera › Freezer`…), con todo lo que hay en cada uno.
 - **Escáner de código de barras** con la cámara. Si el producto ya está cargado, vas directo a sumar stock. Si es nuevo, el nombre, la marca y la foto se completan solos desde [Open Food Facts](https://world.openfoodfacts.org).
+- **Foto del frente**: si el código no está en la base (o no tiene código), sacás una foto del paquete y la app lee el texto y propone nombre, marca, tamaño y categoría. Lo que detectó aparece como botones para corregir con un toque. La foto queda como imagen del producto.
+- **Fecha de vencimiento desde una foto**: 📷 junto al campo "Vence" lee la fecha impresa (`VTO 15/08/27`, `31 DIC 2027`, `08/2028`…).
+  - La lectura de texto corre en el propio celular (Tesseract): es gratis y no hace falta ninguna clave.
 - **Lista de compras**: los productos con *stock mínimo* aparecen solos cuando se están acabando. Al tildarlos, cargás cuánto compraste y la fecha, y se suma al stock.
 - **Hogar compartido**: una persona lo crea y la otra se une con un código de 6 caracteres.
 - Búsqueda por nombre, marca o lugar ("¿dónde está el arroz?"), filtros, copia de seguridad en JSON y modo oscuro.

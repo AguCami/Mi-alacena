@@ -148,3 +148,24 @@ begin
     end;
   end loop;
 end $$;
+
+-- ---------- Fotos de productos (Supabase Storage, plan gratis) ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-photos', 'product-photos', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+-- Cada hogar solo puede subir / borrar fotos dentro de su carpeta (<id del hogar>/...)
+drop policy if exists "household photos insert" on storage.objects;
+create policy "household photos insert" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'product-photos' and public.is_member(((storage.foldername(name))[1])::uuid));
+
+drop policy if exists "household photos delete" on storage.objects;
+create policy "household photos delete" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'product-photos' and public.is_member(((storage.foldername(name))[1])::uuid));
+
+drop policy if exists "household photos select" on storage.objects;
+create policy "household photos select" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'product-photos' and public.is_member(((storage.foldername(name))[1])::uuid));

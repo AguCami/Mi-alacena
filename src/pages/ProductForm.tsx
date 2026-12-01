@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { locationOptions, useStore, type NewProduct } from '../lib/store'
 import { CATEGORIES, UNITS } from '../lib/types'
 import { PageHeader } from '../components/ui'
+import { ExpiryFromPhoto, PhotoButton } from '../components/PhotoInputs'
+import { readLines, suggestFromFront, type FrontSuggestions } from '../lib/ocr'
+import { deleteProductPhoto, resizeImage, uploadProductPhoto } from '../lib/photo'
 
 export default function ProductForm() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const nav = useNavigate()
-  const { products, locations, addProduct, updateProduct, deleteProduct } = useStore()
+  const { products, locations, household, addProduct, updateProduct, deleteProduct } = useStore()
   const existing = id ? products.find((p) => p.id === id) : undefined
 
   const [form, setForm] = useState<NewProduct>(() => ({
@@ -26,10 +29,49 @@ export default function ProductForm() {
   const [expires, setExpires] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  // foto del frente
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [reading, setReading] = useState(false)
+  const [sugg, setSugg] = useState<FrontSuggestions | null>(null)
+  const [target, setTarget] = useState<'name' | 'brand'>('name')
+  const notFound = params.get('notfound') === '1'
+
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview)
+  }, [preview])
 
   if (id && !existing) return <div className="page"><PageHeader title="Producto" back /><p className="muted">Cargando…</p></div>
 
   const upd = <K extends keyof NewProduct>(k: K, v: NewProduct[K]) => setForm((f) => ({ ...f, [k]: v }))
+
+  async function onFrontPhoto(file: File) {
+    setPhoto(file)
+    setPreview(URL.createObjectURL(file))
+    setReading(true)
+    setSugg(null)
+    try {
+      const lines = await readLines(await resizeImage(file, 1600, 0.9))
+      const s = suggestFromFront(lines)
+      setSugg(s)
+      // completa solo lo que está vacío
+      setForm((f) => ({
+        ...f,
+        name: f.name.trim() ? f.name : [s.name, s.quantity].filter(Boolean).join(' '),
+        brand: f.brand?.trim() ? f.brand : s.brand,
+        category: f.category?.trim() ? f.category : s.category,
+      }))
+    } catch {
+      setSugg({ chips: [], name: null, brand: null, quantity: null, category: null })
+    } finally {
+      setReading(false)
+    }
+  }
+
+  function useChip(text: string) {
+    const cur = (target === 'name' ? form.name : form.brand) ?? ''
+    upd(target, cur.trim() && !cur.includes(text) ? `${cur.trim()} ${text}` : text)
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -45,6 +87,10 @@ export default function ProductForm() {
       min_stock: Number(form.min_stock) || 0,
     }
     try {
+      if (photo && household) {
+        clean.image_url = await uploadProductPhoto(household.id, photo)
+        if (existing?.image_url && existing.image_url !== clean.image_url) deleteProductPhoto(existing.image_url)
+      }
       if (existing) {
         await updateProduct(existing.id, clean)
         nav(-1)
@@ -62,7 +108,44 @@ export default function ProductForm() {
     <div className="page">
       <PageHeader title={existing ? 'Editar producto' : 'Nuevo producto'} back />
       <form className="form" onSubmit={submit}>
-        {form.image_url && <img className="hero-img" src={form.image_url} alt="" />}
+        {notFound && !photo && (
+          <p className="note">
+            No encontramos el código <b>{form.barcode}</b> en la base de productos. Sacale una foto al frente y completamos los datos.
+          </p>
+        )}
+        <div className="front-photo">
+          {(preview || form.image_url) && <img className="hero-img" src={preview ?? form.image_url!} alt="" />}
+          <PhotoButton className={`btn ${notFound && !photo ? 'btn-primary' : ''}`} onPhoto={onFrontPhoto} disabled={reading}>
+            📷 {reading ? 'Leyendo la foto…' : preview || form.image_url ? 'Cambiar foto del frente' : 'Foto del frente (completa los datos)'}
+          </PhotoButton>
+          {reading && <p className="muted small">Leyendo el texto del paquete… la primera vez tarda un poco más.</p>}
+          {sugg && !reading && (
+            sugg.chips.length ? (
+              <div className="ocr-box">
+                <div className="ocr-head">
+                  <span className="small muted">Tocá un texto para usarlo como</span>
+                  <div className="seg seg-sm">
+                    <button type="button" className={target === 'name' ? 'on' : ''} onClick={() => setTarget('name')}>
+                      Nombre
+                    </button>
+                    <button type="button" className={target === 'brand' ? 'on' : ''} onClick={() => setTarget('brand')}>
+                      Marca
+                    </button>
+                  </div>
+                </div>
+                <div className="chips wrap">
+                  {[...sugg.chips, ...(sugg.quantity ? [sugg.quantity] : [])].map((c) => (
+                    <button type="button" key={c} className="chip" onClick={() => useChip(c)}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="muted small">No pude leer texto en la foto, pero queda guardada como imagen. Completá los datos a mano.</p>
+            )
+          )}
+        </div>
         <label>
           Nombre *
           <input required value={form.name} onChange={(e) => upd('name', e.target.value)} placeholder="Ej: Arroz largo fino" />
@@ -117,6 +200,7 @@ export default function ProductForm() {
                 <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
               </label>
             </div>
+            <ExpiryFromPhoto onDate={setExpires} />
           </fieldset>
         )}
 
@@ -150,6 +234,7 @@ export default function ProductForm() {
             onClick={async () => {
               if (confirm(`¿Borrar "${existing.name}" y todo su stock?`)) {
                 await deleteProduct(existing.id)
+                deleteProductPhoto(existing.image_url)
                 nav('/inventario', { replace: true })
               }
             }}

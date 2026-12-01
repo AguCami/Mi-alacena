@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { stockOf, useStore } from '../lib/store'
 import { formatQty } from '../lib/dates'
 import { Empty, Icon, PageHeader } from '../components/ui'
+import { ExpiryFromPhoto } from '../components/PhotoInputs'
 import type { Product } from '../lib/types'
 
 interface Row {
@@ -169,6 +170,7 @@ function ShopRow({ row, open, onToggle, onClose }: { row: Row; open: boolean; on
               <input type="date" value={exp} onChange={(e) => setExp(e.target.value)} />
             </label>
           </div>
+          <ExpiryFromPhoto onDate={setExp} />
           <div className="row">
             {row.itemId && (
               <button
