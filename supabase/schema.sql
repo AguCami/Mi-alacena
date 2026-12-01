@@ -169,3 +169,26 @@ drop policy if exists "household photos select" on storage.objects;
 create policy "household photos select" on storage.objects
   for select to authenticated
   using (bucket_id = 'product-photos' and public.is_member(((storage.foldername(name))[1])::uuid));
+
+-- ---------- Precios (historial por producto) ----------
+create table if not exists prices (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,
+  price numeric(14, 2) not null check (price > 0),
+  store text,
+  purchased_on date not null default current_date,
+  created_at timestamptz not null default now()
+);
+create index if not exists prices_product_idx on prices(product_id, purchased_on);
+
+alter table prices enable row level security;
+drop policy if exists "household access" on prices;
+create policy "household access" on prices
+  for all using (is_member(household_id)) with check (is_member(household_id));
+
+do $$
+begin
+  alter publication supabase_realtime add table prices;
+exception when duplicate_object then null;
+end $$;

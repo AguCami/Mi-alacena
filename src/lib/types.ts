@@ -35,6 +35,16 @@ export interface Lot {
   created_at: string
 }
 
+export interface Price {
+  id: string
+  household_id: string
+  product_id: string
+  price: number
+  store: string | null
+  purchased_on: string
+  created_at: string
+}
+
 export interface ShoppingItem {
   id: string
   household_id: string

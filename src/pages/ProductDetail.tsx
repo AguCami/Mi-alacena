@@ -4,17 +4,20 @@ import { locationPath, stockOf, useStore } from '../lib/store'
 import { formatDate, formatQty, relativeLabel, statusFor } from '../lib/dates'
 import { Icon, PageHeader, StatusDot } from '../components/ui'
 import { ExpiryFromPhoto } from '../components/PhotoInputs'
+import { PriceInputs, PriceSection } from '../components/Prices'
 import type { Lot } from '../lib/types'
 
 export default function ProductDetail() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const store = useStore()
-  const { products, lots, locations, shopping, adjustStock, addLot, addShoppingItem } = store
+  const { products, lots, locations, shopping, adjustStock, addLot, addShoppingItem, addPrice } = store
   const p = products.find((x) => x.id === id)
   const [adding, setAdding] = useState(params.get('add') === '1')
   const [qty, setQty] = useState('1')
   const [exp, setExp] = useState('')
+  const [price, setPrice] = useState('')
+  const [shop, setShop] = useState('')
   const [toast, setToast] = useState<string | null>(null)
 
   if (!p)
@@ -89,9 +92,12 @@ export default function ProductDetail() {
               const n = Number(qty)
               if (!n || n <= 0) return
               await addLot(p.id, n, exp || null)
+              if (Number(price) > 0) await addPrice(p.id, Number(price), shop)
               setAdding(false)
               setQty('1')
               setExp('')
+              setPrice('')
+              setShop('')
               flash(`Agregado: ${formatQty(n)} ${p.unit}`)
             }}
           >
@@ -106,6 +112,7 @@ export default function ProductDetail() {
               </label>
             </div>
             <ExpiryFromPhoto onDate={setExp} />
+            <PriceInputs price={price} setPrice={setPrice} store={shop} setStore={setShop} />
             <div className="row">
               <button type="button" className="btn grow" onClick={() => setAdding(false)}>
                 Cancelar
@@ -125,6 +132,8 @@ export default function ProductDetail() {
           </ul>
         )}
       </section>
+
+      <PriceSection productId={p.id} unit={p.unit} />
 
       <button
         className="btn wide"

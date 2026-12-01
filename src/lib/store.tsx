@@ -1,16 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { sb } from './supabase'
-import type { Household, Location, Lot, Product, ShoppingItem } from './types'
+import type { Household, Location, Lot, Price, Product, ShoppingItem } from './types'
 
 interface Data {
   locations: Location[]
   products: Product[]
   lots: Lot[]
   shopping: ShoppingItem[]
+  prices: Price[]
+  /** true si falta crear la tabla de precios en Supabase */
+  pricesMissing: boolean
 }
 
-const EMPTY: Data = { locations: [], products: [], lots: [], shopping: [] }
+const EMPTY: Data = { locations: [], products: [], lots: [], shopping: [], prices: [], pricesMissing: false }
 
 export type NewProduct = Omit<Product, 'id' | 'household_id' | 'created_at'>
 
@@ -39,6 +42,9 @@ interface Store extends Data {
   addShoppingItem: (name: string, quantity: number, product_id?: string | null) => Promise<void>
   updateShoppingItem: (id: string, patch: Partial<Pick<ShoppingItem, 'checked' | 'quantity' | 'name'>>) => Promise<void>
   deleteShoppingItems: (ids: string[]) => Promise<void>
+  // precios
+  addPrice: (productId: string, price: number, store?: string | null, purchased_on?: string) => Promise<void>
+  deletePrice: (id: string) => Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -98,11 +104,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return
     }
     const c = sb()
-    const [locations, products, lots, shopping] = await Promise.all([
+    const [locations, products, lots, shopping, prices] = await Promise.all([
       c.from('locations').select('*').eq('household_id', hid).order('name'),
       c.from('products').select('*').eq('household_id', hid).order('name'),
       c.from('lots').select('*').eq('household_id', hid),
       c.from('shopping_items').select('*').eq('household_id', hid).order('created_at'),
+      c.from('prices').select('*').eq('household_id', hid).order('purchased_on').order('created_at'),
     ])
     setData({
       locations: check(locations) ?? [],
@@ -113,6 +120,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         expires_on: l.expires_on ? l.expires_on.slice(0, 10) : null,
       })),
       shopping: (check(shopping) ?? []).map((s: ShoppingItem) => ({ ...s, quantity: Number(s.quantity) })),
+      // los precios no bloquean la app si la tabla todavía no existe
+      prices: prices.error
+        ? []
+        : (prices.data ?? []).map((p: Price) => ({ ...p, price: Number(p.price), purchased_on: p.purchased_on.slice(0, 10) })),
+      pricesMissing: Boolean(prices.error),
     })
   }, [hid])
 
@@ -132,7 +144,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       timer.current = window.setTimeout(() => refresh(), 400)
     }
     const ch = c.channel(`hogar-${hid}`)
-    for (const table of ['locations', 'products', 'lots', 'shopping_items']) {
+    for (const table of ['locations', 'products', 'lots', 'shopping_items', 'prices']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `household_id=eq.${hid}` }, schedule)
     }
     ch.subscribe()
@@ -238,6 +250,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ),
       updateShoppingItem: (id, patch) =>
         run(async () => check(await c().from('shopping_items').update(patch).eq('id', id))),
+      addPrice: (productId, price, store = null, purchased_on) =>
+        run(async () => {
+          const row: Record<string, unknown> = { household_id: need(), product_id: productId, price, store: store?.trim() || null }
+          if (purchased_on) row.purchased_on = purchased_on
+          check(await c().from('prices').insert(row))
+        }),
+      deletePrice: (id) => run(async () => check(await c().from('prices').delete().eq('id', id))),
+
       deleteShoppingItems: (ids) =>
         run(async () => {
           if (ids.length) check(await c().from('shopping_items').delete().in('id', ids))

@@ -4,6 +4,7 @@ import { stockOf, useStore } from '../lib/store'
 import { formatQty } from '../lib/dates'
 import { Empty, Icon, PageHeader } from '../components/ui'
 import { ExpiryFromPhoto } from '../components/PhotoInputs'
+import { PriceInputs } from '../components/Prices'
 import type { Product } from '../lib/types'
 
 interface Row {
@@ -122,9 +123,11 @@ export default function Shopping() {
 }
 
 function ShopRow({ row, open, onToggle, onClose }: { row: Row; open: boolean; onToggle: () => void; onClose: () => void }) {
-  const { addLot, deleteShoppingItems, updateShoppingItem } = useStore()
+  const { addLot, addPrice, deleteShoppingItems, updateShoppingItem } = useStore()
   const [qty, setQty] = useState(String(row.quantity))
   const [exp, setExp] = useState('')
+  const [price, setPrice] = useState('')
+  const [shop, setShop] = useState('')
 
   return (
     <li className={open ? 'card' : ''}>
@@ -156,6 +159,7 @@ function ShopRow({ row, open, onToggle, onClose }: { row: Row; open: boolean; on
             e.preventDefault()
             const n = Number(qty)
             if (n > 0) await addLot(row.product!.id, n, exp || null)
+            if (Number(price) > 0) await addPrice(row.product!.id, Number(price), shop)
             if (row.itemId) await deleteShoppingItems([row.itemId])
             onClose()
           }}
@@ -171,6 +175,7 @@ function ShopRow({ row, open, onToggle, onClose }: { row: Row; open: boolean; on
             </label>
           </div>
           <ExpiryFromPhoto onDate={setExp} />
+          <PriceInputs price={price} setPrice={setPrice} store={shop} setStore={setShop} />
           <div className="row">
             {row.itemId && (
               <button

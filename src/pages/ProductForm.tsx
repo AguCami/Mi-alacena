@@ -4,6 +4,7 @@ import { locationOptions, useStore, type NewProduct } from '../lib/store'
 import { CATEGORIES, UNITS } from '../lib/types'
 import { PageHeader } from '../components/ui'
 import { ExpiryFromPhoto, PhotoButton } from '../components/PhotoInputs'
+import { PriceInputs } from '../components/Prices'
 import { readLines, suggestFromFront, type FrontSuggestions } from '../lib/ocr'
 import { deleteProductPhoto, resizeImage, uploadProductPhoto } from '../lib/photo'
 import { aiRead, lastAiError } from '../lib/ai'
@@ -12,7 +13,7 @@ export default function ProductForm() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const nav = useNavigate()
-  const { products, locations, household, addProduct, updateProduct, deleteProduct } = useStore()
+  const { products, locations, household, addProduct, updateProduct, deleteProduct, addPrice } = useStore()
   const existing = id ? products.find((p) => p.id === id) : undefined
 
   const [form, setForm] = useState<NewProduct>(() => ({
@@ -28,6 +29,8 @@ export default function ProductForm() {
   }))
   const [qty, setQty] = useState('1')
   const [expires, setExpires] = useState('')
+  const [price, setPrice] = useState('')
+  const [shop, setShop] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   // foto del frente
@@ -128,6 +131,7 @@ export default function ProductForm() {
         nav(-1)
       } else {
         const p = await addProduct(clean, { quantity: Number(qty) || 0, expires_on: expires || null })
+        if (Number(price) > 0) await addPrice(p.id, Number(price), shop).catch(() => {})
         nav(`/producto/${p.id}`, { replace: true })
       }
     } catch (e) {
@@ -244,6 +248,7 @@ export default function ProductForm() {
               </label>
             </div>
             <ExpiryFromPhoto onDate={setExpires} />
+            <PriceInputs price={price} setPrice={setPrice} store={shop} setStore={setShop} />
           </fieldset>
         )}
 
