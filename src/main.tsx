@@ -10,6 +10,7 @@ const updateSW = registerSW({
   onRegisteredSW(_url, reg) {
     if (!reg) return
     const check = () => reg.update().catch(() => {})
+    ;(window as unknown as { checkForUpdate?: () => Promise<void> }).checkForUpdate = () => reg.update().then(() => undefined)
     setInterval(check, 30 * 60 * 1000)
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
   },

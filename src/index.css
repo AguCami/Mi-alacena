@@ -829,3 +829,15 @@ li.card .form {
   color: var(--green);
   font-weight: 600;
 }
+
+.version {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 0;
+}
+.version-foot {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-top: 28px;
+}

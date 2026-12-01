@@ -144,6 +144,7 @@ export default function Home() {
           </ul>
         </section>
       )}
+      <p className="version-foot">Versión {__APP_VERSION__}</p>
     </div>
   )
 }

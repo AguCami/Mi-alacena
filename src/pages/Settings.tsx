@@ -6,6 +6,7 @@ import { PageHeader } from '../components/ui'
 export default function Settings() {
   const { household, session, products, lots, locations, shopping, reloadHousehold } = useStore()
   const [copied, setCopied] = useState(false)
+  const [checking, setChecking] = useState(false)
 
   function exportJSON() {
     const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), household, locations, products, lots, shopping }, null, 2)], {
@@ -67,6 +68,28 @@ export default function Settings() {
         </p>
         <button className="btn" onClick={exportJSON}>
           Descargar copia de seguridad (JSON)
+        </button>
+      </section>
+
+      <section className="card form">
+        <h2>Versión de la app</h2>
+        <p className="version">{__APP_VERSION__}</p>
+        <p className="muted small">Es la fecha y hora en que se publicó. Si te digo que hay una versión nueva y acá ves una más vieja, tocá el botón.</p>
+        <button
+          className="btn"
+          onClick={async () => {
+            setChecking(true)
+            try {
+              await (window as unknown as { checkForUpdate?: () => Promise<void> }).checkForUpdate?.()
+            } catch {
+              /* sin conexión */
+            }
+            // si había una versión nueva, la app se recarga sola; si no, recargamos igual
+            setTimeout(() => location.reload(), 1500)
+          }}
+          disabled={checking}
+        >
+          {checking ? 'Buscando…' : 'Buscar actualización'}
         </button>
       </section>
 
