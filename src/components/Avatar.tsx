@@ -1,11 +1,14 @@
 import { useState } from 'react'
 
 /**
- * Fotos de perfil predeterminadas.
- * Provisorias (dibujito + color) hasta tener las imágenes definitivas: cuando lleguen,
- * se guardan en public/avatars/<id>.png y se completa `src` acá.
+ * Fotos de perfil predeterminadas: las imágenes están en public/avatars/
+ * (originales en alta en assets/avatares-originales/). Las de comida son opciones extra.
  */
+const img = (file: string) => `${import.meta.env.BASE_URL}avatars/${file}`
+
 export const AVATARS: { id: string; label: string; emoji: string; bg: string; src?: string }[] = [
+  { id: 'persona-1', label: 'Avatar 1', emoji: '🙂', bg: '#ffffff', src: img('persona-1.jpg') },
+  { id: 'persona-2', label: 'Avatar 2', emoji: '🙂', bg: '#ffffff', src: img('persona-2.jpg') },
   { id: 'palta', label: 'Palta', emoji: '🥑', bg: '#cfe6b8' },
   { id: 'tomate', label: 'Tomate', emoji: '🍅', bg: '#f7c9bd' },
   { id: 'queso', label: 'Queso', emoji: '🧀', bg: '#f6e2a3' },
@@ -105,7 +108,7 @@ export function ProfileForm({
               setSaved(false)
             }}
           >
-            <Avatar avatar={a.id} size={52} />
+            <Avatar avatar={a.id} size={48} />
           </button>
         ))}
       </fieldset>
