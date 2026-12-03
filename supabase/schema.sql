@@ -192,3 +192,65 @@ begin
   alter publication supabase_realtime add table prices;
 exception when duplicate_object then null;
 end $$;
+
+-- ---------- Perfil de cada persona (nombre + foto) ----------
+create table if not exists profiles (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  display_name text not null check (length(trim(display_name)) between 1 and 30),
+  avatar text,
+  updated_at timestamptz not null default now()
+);
+
+-- ¿El usuario actual comparte hogar con este otro usuario?
+create or replace function shares_household(other uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from household_members a join household_members b on a.household_id = b.household_id
+    where a.user_id = auth.uid() and b.user_id = other
+  );
+$$;
+
+alter table profiles enable row level security;
+-- cada uno ve su perfil y el de quienes comparten hogar; solo edita el propio
+drop policy if exists "read profiles" on profiles;
+create policy "read profiles" on profiles for select using (user_id = auth.uid() or shares_household(user_id));
+drop policy if exists "own profile insert" on profiles;
+create policy "own profile insert" on profiles for insert with check (user_id = auth.uid());
+drop policy if exists "own profile update" on profiles;
+create policy "own profile update" on profiles for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+do $$
+begin
+  alter publication supabase_realtime add table profiles;
+exception when duplicate_object then null;
+end $$;
+
+-- ---------- Gastos (chat de gastos compartidos) ----------
+create table if not exists expenses (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  amount numeric(14, 2) not null check (amount > 0),
+  description text not null default 'Gasto',
+  category text,
+  spent_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index if not exists expenses_household_idx on expenses(household_id, spent_at);
+
+alter table expenses enable row level security;
+-- todos los del hogar ven los gastos; cada uno carga, edita y borra solo los suyos
+drop policy if exists "household read" on expenses;
+create policy "household read" on expenses for select using (is_member(household_id));
+drop policy if exists "own insert" on expenses;
+create policy "own insert" on expenses for insert with check (is_member(household_id) and user_id = auth.uid());
+drop policy if exists "own update" on expenses;
+create policy "own update" on expenses for update using (user_id = auth.uid()) with check (is_member(household_id) and user_id = auth.uid());
+drop policy if exists "own delete" on expenses;
+create policy "own delete" on expenses for delete using (user_id = auth.uid());
+
+do $$
+begin
+  alter publication supabase_realtime add table expenses;
+exception when duplicate_object then null;
+end $$;

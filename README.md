@@ -14,6 +14,8 @@ Web app (PWA, pensada para el celular) para llevar el **stock** de la alacena, l
   - Si configurás la **IA de Google (Gemini, nivel gratuito)**, la foto la interpreta la IA, que entiende el paquete completo. Si no está configurada, o falla, se usa la lectura de texto en el propio celular (Tesseract), que también es gratis.
 - **Lista de compras**: los productos con *stock mínimo* aparecen solos cuando se están acabando. Al tildarlos, cargás cuánto compraste y la fecha, y se suma al stock.
 - **Precios**: al registrar una compra cargás el precio por unidad y el comercio (opcional). En cada producto ves el último precio, cuánto subió y un gráfico de la evolución.
+- **Perfil**: al crear la cuenta cada uno elige su nombre y una foto de perfil (se cambian en Ajustes).
+- **Gastos** (formato chat): cada uno escribe lo que gastó (“3500 verdulería”), se ve quién lo cargó y abajo se suma el total del mes, cuánto puso cada uno y cuánto falta para quedar a mano.
 - **Hogar compartido**: una persona lo crea y la otra se une con un código de 6 caracteres.
 - Búsqueda por nombre, marca o lugar ("¿dónde está el arroz?"), filtros, copia de seguridad en JSON y modo oscuro.
 - Se puede **instalar** en el celular: "Agregar a pantalla de inicio".

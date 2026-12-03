@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { sb } from './supabase'
-import type { Household, Location, Lot, Price, Product, ShoppingItem } from './types'
+import type { Expense, Household, Location, Lot, Member, Price, Product, Profile, ShoppingItem } from './types'
 
 interface Data {
   locations: Location[]
@@ -11,9 +11,16 @@ interface Data {
   prices: Price[]
   /** true si falta crear la tabla de precios en Supabase */
   pricesMissing: boolean
+  members: Member[]
+  expenses: Expense[]
+  /** true si falta crear la tabla de gastos en Supabase */
+  expensesMissing: boolean
 }
 
-const EMPTY: Data = { locations: [], products: [], lots: [], shopping: [], prices: [], pricesMissing: false }
+const EMPTY: Data = {
+  locations: [], products: [], lots: [], shopping: [], prices: [], pricesMissing: false,
+  members: [], expenses: [], expensesMissing: false,
+}
 
 export type NewProduct = Omit<Product, 'id' | 'household_id' | 'created_at'>
 
@@ -22,6 +29,12 @@ interface Store extends Data {
   authReady: boolean
   household: Household | null
   householdReady: boolean
+  /** mi perfil (nombre + foto); null si todavía no lo completé */
+  profile: Profile | null
+  profileReady: boolean
+  /** true si falta crear la tabla de perfiles en Supabase (entonces no se pide el perfil) */
+  profilesMissing: boolean
+  saveProfile: (name: string, avatar: string | null) => Promise<void>
   loading: boolean
   refresh: () => Promise<void>
   reloadHousehold: () => Promise<void>
@@ -45,6 +58,9 @@ interface Store extends Data {
   // precios
   addPrice: (productId: string, price: number, store?: string | null, purchased_on?: string) => Promise<void>
   deletePrice: (id: string) => Promise<void>
+  // gastos
+  addExpense: (amount: number, description: string, category: string | null) => Promise<void>
+  deleteExpense: (id: string) => Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -59,6 +75,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false)
   const [household, setHousehold] = useState<Household | null>(null)
   const [householdReady, setHouseholdReady] = useState(false)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profileReady, setProfileReady] = useState(false)
+  const [profilesMissing, setProfilesMissing] = useState(false)
   const [data, setData] = useState<Data>(EMPTY)
   const [loading, setLoading] = useState(false)
   const hid = household?.id
@@ -97,6 +116,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (authReady) reloadHousehold()
   }, [authReady, reloadHousehold])
 
+  // ---- mi perfil ----
+  const reloadProfile = useCallback(async () => {
+    if (!userId) {
+      setProfile(null)
+      setProfileReady(true)
+      return
+    }
+    const res = await sb().from('profiles').select('user_id, display_name, avatar').eq('user_id', userId).maybeSingle()
+    setProfilesMissing(Boolean(res.error))
+    setProfile(res.error ? null : ((res.data as Profile | null) ?? null))
+    setProfileReady(true)
+  }, [userId])
+
+  useEffect(() => {
+    if (!authReady) return
+    setProfileReady(false)
+    reloadProfile()
+  }, [authReady, reloadProfile])
+
   // ---- datos ----
   const refresh = useCallback(async () => {
     if (!hid) {
@@ -104,13 +142,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return
     }
     const c = sb()
-    const [locations, products, lots, shopping, prices] = await Promise.all([
+    const [locations, products, lots, shopping, prices, members, expenses, profiles] = await Promise.all([
       c.from('locations').select('*').eq('household_id', hid).order('name'),
       c.from('products').select('*').eq('household_id', hid).order('name'),
       c.from('lots').select('*').eq('household_id', hid),
       c.from('shopping_items').select('*').eq('household_id', hid).order('created_at'),
       c.from('prices').select('*').eq('household_id', hid).order('purchased_on').order('created_at'),
+      c.from('household_members').select('user_id').eq('household_id', hid),
+      c.from('expenses').select('*').eq('household_id', hid).order('spent_at'),
+      c.from('profiles').select('user_id, display_name, avatar'),
     ])
+    const profById = new Map(((profiles.data ?? []) as Profile[]).map((p) => [p.user_id, p]))
     setData({
       locations: check(locations) ?? [],
       products: (check(products) ?? []).map((p: Product) => ({ ...p, min_stock: Number(p.min_stock) })),
@@ -125,6 +167,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ? []
         : (prices.data ?? []).map((p: Price) => ({ ...p, price: Number(p.price), purchased_on: p.purchased_on.slice(0, 10) })),
       pricesMissing: Boolean(prices.error),
+      members: members.error
+        ? []
+        : (members.data ?? []).map((m: { user_id: string }): Member => ({
+            user_id: m.user_id,
+            display_name: profById.get(m.user_id)?.display_name ?? null,
+            avatar: profById.get(m.user_id)?.avatar ?? null,
+          })),
+      expenses: expenses.error ? [] : (expenses.data ?? []).map((e: Expense) => ({ ...e, amount: Number(e.amount) })),
+      expensesMissing: Boolean(expenses.error),
     })
   }, [hid])
 
@@ -144,9 +195,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       timer.current = window.setTimeout(() => refresh(), 400)
     }
     const ch = c.channel(`hogar-${hid}`)
-    for (const table of ['locations', 'products', 'lots', 'shopping_items', 'prices']) {
+    for (const table of ['locations', 'products', 'lots', 'shopping_items', 'prices', 'expenses', 'household_members']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `household_id=eq.${hid}` }, schedule)
     }
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, schedule)
     ch.subscribe()
     const onVisible = () => document.visibilityState === 'visible' && refresh()
     document.addEventListener('visibilitychange', onVisible)
@@ -177,6 +229,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       authReady,
       household,
       householdReady,
+      profile,
+      profileReady,
+      profilesMissing,
+      async saveProfile(name, avatar) {
+        if (!userId) throw new Error('Sin sesión')
+        check(
+          await c()
+            .from('profiles')
+            .upsert({ user_id: userId, display_name: name, avatar, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }),
+        )
+        await reloadProfile()
+        if (hid) await refresh()
+      },
       loading,
       refresh,
       reloadHousehold,
@@ -258,12 +323,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       deletePrice: (id) => run(async () => check(await c().from('prices').delete().eq('id', id))),
 
+      addExpense: (amount, description, category) =>
+        run(async () =>
+          check(await c().from('expenses').insert({ household_id: need(), amount, description, category })),
+        ),
+      deleteExpense: (id) => run(async () => check(await c().from('expenses').delete().eq('id', id))),
+
       deleteShoppingItems: (ids) =>
         run(async () => {
           if (ids.length) check(await c().from('shopping_items').delete().in('id', ids))
         }),
     }
-  }, [data, session, authReady, household, householdReady, loading, refresh, reloadHousehold, run, hid])
+  }, [data, session, authReady, household, householdReady, profile, profileReady, profilesMissing, reloadProfile, userId, loading, refresh, reloadHousehold, run, hid])
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
 }

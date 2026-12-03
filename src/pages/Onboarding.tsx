@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { saveConfig } from '../lib/supabase'
 import { sb } from '../lib/supabase'
 import { useStore } from '../lib/store'
+import { ProfileForm } from '../components/Avatar'
 
 /** Paso 0: conectar con Supabase (solo si la app no se compiló con las claves). */
 export function SetupConfig() {
@@ -173,6 +174,24 @@ export function HouseholdSetup() {
         </button>
       </form>
       {msg && <p className="note">{msg}</p>}
+      <button className="link" onClick={() => sb().auth.signOut()}>
+        Cerrar sesión
+      </button>
+    </div>
+  )
+}
+
+/** Paso 1b: después de crear la cuenta, nombre de perfil y foto. */
+export function ProfileSetup() {
+  const { saveProfile, session } = useStore()
+  return (
+    <div className="onboard">
+      <h1>Tu perfil</h1>
+      <p className="muted">Elegí cómo te va a ver tu pareja en la app. Lo podés cambiar después en Ajustes.</p>
+      <div className="card">
+        <ProfileForm submitLabel="Continuar" onSave={saveProfile} />
+      </div>
+      <p className="muted small">{session?.user.email}</p>
       <button className="link" onClick={() => sb().auth.signOut()}>
         Cerrar sesión
       </button>

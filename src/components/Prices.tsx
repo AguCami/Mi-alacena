@@ -5,7 +5,9 @@ import type { Price } from '../lib/types'
 import { Icon } from './ui'
 
 const money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 2 })
-export const formatMoney = (n: number) => money.format(n)
+const money2 = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** $ 1.500 si es entero; $ 1.500,50 si tiene centavos */
+export const formatMoney = (n: number) => (Number.isInteger(Math.round(n * 100) / 100) ? money : money2).format(n)
 
 function todayISO() {
   const d = new Date()

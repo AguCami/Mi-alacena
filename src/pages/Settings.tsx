@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useStore } from '../lib/store'
 import { clearConfig, isConfigFromBuild, sb } from '../lib/supabase'
 import { PageHeader } from '../components/ui'
+import { ProfileForm } from '../components/Avatar'
 
 export default function Settings() {
-  const { household, session, products, lots, locations, shopping, reloadHousehold } = useStore()
+  const { household, session, products, lots, locations, shopping, reloadHousehold, profile, profilesMissing, saveProfile } = useStore()
   const [copied, setCopied] = useState(false)
   const [checking, setChecking] = useState(false)
   const [updateMsg, setUpdateMsg] = useState<string | null>(null)
@@ -23,6 +24,19 @@ export default function Settings() {
   return (
     <div className="page">
       <PageHeader title="Ajustes" back />
+
+      {!profilesMissing && (
+        <section className="card form">
+          <h2>Tu perfil</h2>
+          <ProfileForm
+            key={profile?.user_id ?? 'nuevo'}
+            initialName={profile?.display_name ?? ''}
+            initialAvatar={profile?.avatar ?? null}
+            submitLabel="Guardar perfil"
+            onSave={saveProfile}
+          />
+        </section>
+      )}
 
       <section className="card form">
         <h2>Hogar</h2>
@@ -105,6 +119,7 @@ export default function Settings() {
       <section className="card form">
         <h2>Cuenta</h2>
         <p className="muted small">{session?.user.email}</p>
+
         <button className="btn" onClick={() => sb().auth.signOut()}>
           Cerrar sesión
         </button>

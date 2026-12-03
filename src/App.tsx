@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { getSupabase } from './lib/supabase'
 import { StoreProvider, useStore } from './lib/store'
-import { HouseholdSetup, Login, SetupConfig } from './pages/Onboarding'
+import { HouseholdSetup, Login, ProfileSetup, SetupConfig } from './pages/Onboarding'
 import Home from './pages/Home'
 import Inventory from './pages/Inventory'
 import ProductDetail from './pages/ProductDetail'
@@ -10,6 +10,7 @@ import ProductForm from './pages/ProductForm'
 import Locations from './pages/Locations'
 import Shopping from './pages/Shopping'
 import Settings from './pages/Settings'
+import Expenses from './pages/Expenses'
 import { Icon } from './components/ui'
 
 // el lector de códigos es pesado: se carga recién al abrir Escanear
@@ -25,9 +26,11 @@ export default function App() {
 }
 
 function Gate() {
-  const { authReady, session, householdReady, household } = useStore()
+  const { authReady, session, householdReady, household, profile, profileReady, profilesMissing } = useStore()
   if (!authReady) return <Splash />
   if (!session) return <Login />
+  if (!profileReady) return <Splash />
+  if (!profile && !profilesMissing) return <ProfileSetup />
   if (!householdReady) return <Splash />
   if (!household) return <HouseholdSetup />
   return (
@@ -51,6 +54,7 @@ function Gate() {
           <Route path="/ubicaciones/:id" element={<Locations />} />
           <Route path="/compras" element={<Shopping />} />
           <Route path="/ajustes" element={<Settings />} />
+          <Route path="/gastos" element={<Expenses />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
@@ -79,17 +83,21 @@ function BottomNav() {
         <Icon name="box" />
         <span>Stock</span>
       </NavLink>
-      <NavLink to="/escanear" className="scan-btn" aria-label="Escanear">
-        <Icon name="scan" size={28} />
-      </NavLink>
       <NavLink to="/ubicaciones">
         <Icon name="pin" />
         <span>Lugares</span>
+      </NavLink>
+      <NavLink to="/escanear" className="scan-btn" aria-label="Escanear">
+        <Icon name="scan" size={28} />
       </NavLink>
       <NavLink to="/compras">
         <Icon name="cart" />
         <span>Compras</span>
         {toBuy > 0 && <b className="nav-badge">{toBuy}</b>}
+      </NavLink>
+      <NavLink to="/gastos">
+        <Icon name="wallet" />
+        <span>Gastos</span>
       </NavLink>
     </nav>
   )

@@ -45,6 +45,30 @@ export interface Price {
   created_at: string
 }
 
+export interface Profile {
+  user_id: string
+  display_name: string
+  avatar: string | null
+}
+
+/** Persona del hogar, con su perfil si lo completó */
+export interface Member {
+  user_id: string
+  display_name: string | null
+  avatar: string | null
+}
+
+export interface Expense {
+  id: string
+  household_id: string
+  user_id: string
+  amount: number
+  description: string
+  category: string | null
+  spent_at: string
+  created_at: string
+}
+
 export interface ShoppingItem {
   id: string
   household_id: string
