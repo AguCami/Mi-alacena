@@ -61,9 +61,14 @@ export default function Inventory() {
       <PageHeader
         title="Stock"
         action={
-          <Link to="/producto/nuevo" className="icon-btn" aria-label="Nuevo producto">
-            <Icon name="plus" />
-          </Link>
+          <div className="header-actions">
+            <Link to="/ubicaciones" className="icon-btn" aria-label="Lugares">
+              <Icon name="pin" />
+            </Link>
+            <Link to="/producto/nuevo" className="icon-btn" aria-label="Nuevo producto">
+              <Icon name="plus" />
+            </Link>
+          </div>
         }
       />
       <div className="search">

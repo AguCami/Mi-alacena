@@ -83,10 +83,6 @@ function BottomNav() {
         <Icon name="box" />
         <span>Stock</span>
       </NavLink>
-      <NavLink to="/ubicaciones">
-        <Icon name="pin" />
-        <span>Lugares</span>
-      </NavLink>
       <NavLink to="/escanear" className="scan-btn" aria-label="Escanear">
         <Icon name="scan" size={28} />
       </NavLink>

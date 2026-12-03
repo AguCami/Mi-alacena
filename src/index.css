@@ -1256,3 +1256,8 @@ li.card .form {
   justify-content: flex-end;
   gap: 6px;
 }
+
+.header-actions {
+  display: flex;
+  gap: 2px;
+}

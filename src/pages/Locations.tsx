@@ -29,7 +29,7 @@ export default function Locations() {
     <div className="page">
       <PageHeader
         title={current ? current.name : 'Lugares'}
-        back={!!current}
+        back
         action={
           current && (
             <button
