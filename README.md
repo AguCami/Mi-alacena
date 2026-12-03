@@ -25,7 +25,7 @@ Web app (PWA, pensada para el celular) para llevar el **stock** de la alacena, l
 ### 1. Crear la base de datos en Supabase (gratis)
 
 1. Creá una cuenta en <https://supabase.com> y un **New project**. Anotá la contraseña, aunque la app no la usa.
-2. Andá a **SQL Editor → New query**, pegá todo el contenido de [`supabase/schema.sql`](supabase/schema.sql) y tocá **Run**.
+2. Andá a **SQL Editor → New query**, pegá todo el contenido de [`supabase/aplicar-todo.sql`](supabase/aplicar-todo.sql) y tocá **Run**. Se puede volver a correr cuando haya cambios: no duplica ni borra datos. ([`supabase/schema.sql`](supabase/schema.sql) es la misma estructura, comentada.)
 3. En **Authentication → Sign In / Providers → Email**, desactivá **Confirm email**. Así pueden entrar directo sin confirmar el mail.
    - Si preferís dejarlo activado, en **Authentication → URL Configuration** poné como *Site URL* la dirección de la app (ver el paso 2).
 4. En **Project Settings → API** copiá el **Project URL** y la clave **anon / publishable**. Esa clave es pública por diseño: los datos están protegidos por las reglas de seguridad (RLS) del esquema.
